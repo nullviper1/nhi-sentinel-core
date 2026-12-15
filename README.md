@@ -135,9 +135,9 @@ credential type.
 
 | Operation | p50 | p95 | p99 |
 |---|---:|---:|---:|
-| Full handshake (challenge + Ed25519-signed token exchange) | 10.9 ms | 17.5 ms | 23.3 ms |
-| Protected request incl. revocation check | 3.9 ms | 5.7 ms | 7.3 ms |
-| Risk assessment, per NHI record | 0.050 ms | 0.067 ms | 0.104 ms |
+| Full handshake (challenge + Ed25519-signed token exchange) | 7.2 ms | 11.7 ms | 15.9 ms |
+| Protected request incl. revocation check | 3.9 ms | 8.1 ms | 10.3 ms |
+| Risk assessment, per NHI record | 0.049 ms | 0.068 ms | 0.083 ms |
 
 Latency varies from run to run on a laptop. CI re-runs the evaluation and uploads `benchmarks-ci.json` as an artifact.
 
@@ -171,8 +171,9 @@ import httpx
 
 c = httpx.Client(base_url="http://127.0.0.1:8000")
 nonce = c.post("/v1/auth/challenge", json={"identity_id": ID}).json()["nonce"]
-token = c.post("/v1/auth/token", json={"identity_id": ID, "nonce": nonce,
-               "signature": sign_challenge(private_key, ID, nonce)}).json()["access_token"]
+token = c.post(
+    "/v1/auth/token", json={"identity_id": ID, "nonce": nonce, "signature": sign_challenge(private_key, ID, nonce)}
+).json()["access_token"]
 c.get("/v1/whoami", headers={"Authorization": f"Bearer {token}"})
 ```
 

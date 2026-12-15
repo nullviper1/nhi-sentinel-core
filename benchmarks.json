@@ -34,21 +34,21 @@
   },
   "latency": {
     "handshake_challenge_plus_token": {
-      "p50_ms": 10.914,
-      "p95_ms": 17.461,
-      "p99_ms": 23.28,
+      "p50_ms": 7.189,
+      "p95_ms": 11.654,
+      "p99_ms": 15.877,
       "n": 1000
     },
     "protected_request_with_revocation_check": {
-      "p50_ms": 3.913,
-      "p95_ms": 5.723,
-      "p99_ms": 7.317,
+      "p50_ms": 3.897,
+      "p95_ms": 8.135,
+      "p99_ms": 10.264,
       "n": 1000
     },
     "risk_assessment_per_record": {
-      "p50_ms": 0.05,
-      "p95_ms": 0.067,
-      "p99_ms": 0.104,
+      "p50_ms": 0.049,
+      "p95_ms": 0.068,
+      "p99_ms": 0.083,
       "n": 996
     }
   }
