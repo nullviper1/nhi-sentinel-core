@@ -1,0 +1,25 @@
+services:
+  nhi-sentinel:
+    build: .
+    image: nhi-sentinel-core:local
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      NHI_TOKEN_TTL_SECONDS: "300"
+      NHI_CHALLENGE_TTL_SECONDS: "60"
+      NHI_BOOTSTRAP_ADMIN_NAME: "${NHI_BOOTSTRAP_ADMIN_NAME:-root-admin}"
+      # Public key only. Generate with: python scripts/keygen.py keys/admin.pem
+      NHI_BOOTSTRAP_ADMIN_PUBKEY: "${NHI_BOOTSTRAP_ADMIN_PUBKEY:?set NHI_BOOTSTRAP_ADMIN_PUBKEY}"
+    volumes:
+      - nhi-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  nhi-data:

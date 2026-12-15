@@ -1,0 +1,105 @@
+{
+  "_comment": "12 synthetic NHI records. Not real systems or credentials. 'ground_truth' holds analyst labels used only by tests and scripts/evaluate.py; it is stripped before ingestion.",
+  "batch": {
+    "source": "synthetic-cloud-iam",
+    "collector": "fixture-generator/1.0",
+    "collected_at": "2026-12-01T00:00:00Z",
+    "identities": [
+      {
+        "id": "nhi-001", "name": "ci-deploy-bot", "kind": "service_account",
+        "owner": "platform-team", "environment": "production",
+        "scopes": ["repo:write", "deploy:write"], "credential_type": "static",
+        "created_at": "2024-01-10T00:00:00Z", "last_rotated_at": "2025-06-01T00:00:00Z",
+        "last_used_at": "2026-11-30T00:00:00Z"
+      },
+      {
+        "id": "nhi-002", "name": "prod-admin-key", "kind": "api_key",
+        "owner": null, "environment": "production",
+        "scopes": ["*"], "credential_type": "static",
+        "created_at": "2023-03-01T00:00:00Z", "last_rotated_at": null,
+        "last_used_at": "2026-11-28T00:00:00Z"
+      },
+      {
+        "id": "nhi-003", "name": "support-agent-llm", "kind": "ai_agent",
+        "owner": "ai-platform", "environment": "production",
+        "scopes": ["tickets:read", "kb:read"], "credential_type": "short_lived",
+        "created_at": "2026-09-01T00:00:00Z", "last_rotated_at": null,
+        "last_used_at": "2026-11-30T00:00:00Z"
+      },
+      {
+        "id": "nhi-004", "name": "k8s-payments-workload", "kind": "workload_token",
+        "owner": "payments", "environment": "production",
+        "scopes": ["payments:write"], "credential_type": "federated",
+        "created_at": "2026-06-01T00:00:00Z", "last_rotated_at": null,
+        "last_used_at": "2026-12-01T00:00:00Z"
+      },
+      {
+        "id": "nhi-005", "name": "legacy-backup-sa", "kind": "service_account",
+        "owner": "infra", "environment": "staging",
+        "scopes": ["storage:admin"], "credential_type": "static",
+        "created_at": "2022-05-01T00:00:00Z", "last_rotated_at": "2022-05-01T00:00:00Z",
+        "last_used_at": "2026-03-01T00:00:00Z"
+      },
+      {
+        "id": "nhi-006", "name": "unknown-scraper-token", "kind": "api_key",
+        "owner": null, "environment": null, "scopes": null, "credential_type": null,
+        "created_at": null, "last_rotated_at": null, "last_used_at": null
+      },
+      {
+        "id": "nhi-007", "name": "dev-sandbox-key", "kind": "api_key",
+        "owner": "dev-experience", "environment": "development",
+        "scopes": ["sandbox:read"], "credential_type": "static",
+        "created_at": "2026-10-01T00:00:00Z", "last_rotated_at": "2026-10-01T00:00:00Z",
+        "last_used_at": "2026-11-25T00:00:00Z"
+      },
+      {
+        "id": "nhi-008", "name": "analytics-etl-sa", "kind": "service_account",
+        "owner": "data-eng", "environment": "production",
+        "scopes": ["warehouse:read"], "credential_type": "static",
+        "created_at": "2025-01-01T00:00:00Z", "last_rotated_at": "2026-07-15T00:00:00Z",
+        "last_used_at": "2026-11-29T00:00:00Z"
+      },
+      {
+        "id": "nhi-009", "name": "autonomous-ops-agent", "kind": "ai_agent",
+        "owner": "sre", "environment": "production",
+        "scopes": ["infra:admin"], "credential_type": null,
+        "created_at": "2026-11-01T00:00:00Z", "last_rotated_at": null,
+        "last_used_at": "2026-11-30T00:00:00Z"
+      },
+      {
+        "id": "nhi-010", "name": "retired-reporting-key", "kind": "api_key",
+        "owner": "finance-it", "environment": "production",
+        "scopes": ["reports:read"], "credential_type": "static",
+        "created_at": "2021-01-01T00:00:00Z", "last_rotated_at": "2021-01-01T00:00:00Z",
+        "last_used_at": "2025-01-01T00:00:00Z", "disabled": true
+      },
+      {
+        "id": "nhi-011", "name": "github-actions-oidc", "kind": "workload_token",
+        "owner": "platform-team", "environment": "staging",
+        "scopes": ["artifacts:write"], "credential_type": "federated",
+        "created_at": "2026-02-01T00:00:00Z", "last_rotated_at": null,
+        "last_used_at": "2026-11-30T00:00:00Z"
+      },
+      {
+        "id": "nhi-012", "name": "partner-webhook-secret", "kind": "api_key",
+        "owner": "partnerships", "environment": "production",
+        "scopes": ["webhooks:write"], "credential_type": "static",
+        "created_at": null, "last_rotated_at": null, "last_used_at": null
+      }
+    ]
+  },
+  "ground_truth": {
+    "nhi-001": {"high_risk": true,  "rules": ["R3"], "why": "prod write access, static key 18 months unrotated"},
+    "nhi-002": {"high_risk": true,  "rules": ["R1", "R2", "R3"], "why": "ownerless wildcard static key in prod"},
+    "nhi-003": {"high_risk": false, "rules": [], "why": "read-only agent with short-lived credentials"},
+    "nhi-004": {"high_risk": false, "rules": [], "why": "federated workload identity, owned, active"},
+    "nhi-005": {"high_risk": true,  "rules": ["R3", "R4"], "why": "admin storage key, 4+ years unrotated, dormant"},
+    "nhi-006": {"high_risk": true,  "rules": ["R2", "R5"], "why": "no telemetry and no owner: can't be shown safe"},
+    "nhi-007": {"high_risk": false, "rules": [], "why": "recent read-only dev key"},
+    "nhi-008": {"high_risk": false, "rules": ["R3"], "why": "read-only, rotation slightly overdue"},
+    "nhi-009": {"high_risk": true,  "rules": [], "why": "admin-scoped AI agent in prod with unreported credential type"},
+    "nhi-010": {"high_risk": false, "rules": [], "why": "disabled legacy key"},
+    "nhi-011": {"high_risk": false, "rules": [], "why": "OIDC-federated CI identity"},
+    "nhi-012": {"high_risk": true,  "rules": ["R5"], "why": "prod static write secret with no age or usage telemetry"}
+  }
+}
