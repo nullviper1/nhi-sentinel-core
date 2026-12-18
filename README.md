@@ -7,6 +7,37 @@
 **Zero-trust runtime enforcement and evidence-based risk governance for non-human identities (NHIs):
 API keys, service accounts, workload tokens and AI agents.**
 
+## A single-use challenge
+
+The first exchange succeeds. Reusing the same challenge returns HTTP 401 and records the reason in the audit log.
+
+```text
+first 200
+repeat 401
+['nonce_replayed']
+```
+
+<details>
+<summary>Reproduce this example</summary>
+
+Run from the repository root with the development dependencies installed. This example uses synthetic data.
+
+```bash
+python - <<'PY'
+from tempfile import TemporaryDirectory
+from contextlib import contextmanager
+from tests.conftest import harness, FakeClock
+with TemporaryDirectory() as tmp, contextmanager(harness.__wrapped__)(tmp + '/test.db', FakeClock()) as h:
+    agent = h.register('demo-agent')
+    nonce = h.challenge(agent.identity_id)['nonce']
+    for label in ('first', 'repeat'):
+        print(label, h.exchange(agent, nonce).status_code)
+    print([reason for reason in h.audit_reasons('auth.token') if reason])
+PY
+```
+
+</details>
+
 Machine identities outnumber human ones in most organizations, yet they usually authenticate with long-lived
 static secrets, have no clear owner, and are missing from the inventory. nhi-sentinel-core tackles both halves
 of that problem:
