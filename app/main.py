@@ -14,6 +14,7 @@ from app import __version__
 from app.config import Settings
 from app.crypto import handshake_message, hash_token, new_nonce, new_token, verify_signature
 from app.db import ChallengeState, Database, Identity
+from app.ratelimit import RateLimiter
 from app.schemas import (
     REVIEW_STATUS,
     ChallengeRequest,
@@ -27,7 +28,7 @@ from app.schemas import (
     TokenResponse,
     WhoAmI,
 )
-from app.security import UNAUTHORIZED, Principal, current_principal, get_db, now, require_admin
+from app.security import UNAUTHORIZED, Principal, current_principal, get_db, now, require_admin, throttle
 from engine import InventoryBatch, assess_batch
 
 
@@ -58,6 +59,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
     )
     app.state.settings = settings
     app.state.clock = clock
+    app.state.limiter = RateLimiter(settings.auth_rate_limit_per_minute)
     app.state.db = Database(settings.db_path)
 
     if settings.bootstrap_admin_name and settings.bootstrap_admin_public_key:
@@ -79,12 +81,15 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
     # ---------------------------------------------------------------- auth
     @app.post("/v1/auth/challenge", response_model=ChallengeResponse, tags=["auth"])
     def issue_challenge(body: ChallengeRequest, request: Request) -> ChallengeResponse:
+        throttle(request, "challenge")
         db, ts = get_db(request), now(request)
         identity = db.get_identity(body.identity_id)
         if identity is None or identity.revoked:
             reason = "unknown_identity" if identity is None else "identity_revoked"
             db.audit(ts, "auth.challenge", "denied", subject=body.identity_id, detail={"reason": reason})
             raise UNAUTHORIZED
+        # Keep expired rows for one more lifetime so a late exchange is still reported as expired.
+        db.purge_expired_challenges(ts - settings.challenge_ttl_seconds)
         nonce = new_nonce()
         expires_at = ts + settings.challenge_ttl_seconds
         db.create_challenge(nonce, identity.id, expires_at)
@@ -95,6 +100,7 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
 
     @app.post("/v1/auth/token", response_model=TokenResponse, tags=["auth"])
     def exchange_token(body: TokenRequest, request: Request) -> TokenResponse:
+        throttle(request, "token")
         db, ts = get_db(request), now(request)
 
         def deny(reason: str) -> HTTPException:
@@ -167,6 +173,16 @@ def create_app(settings: Settings | None = None, clock: Callable[[], float] = ti
         if identity is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="identity not found")
         revoked_tokens = db.revoke_identity(identity_id, ts)
+        if revoked_tokens is None:
+            db.audit(
+                ts,
+                "identity.revoke",
+                "denied",
+                actor=admin.identity.id,
+                subject=identity_id,
+                detail={"reason": "last_active_admin"},
+            )
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="cannot revoke the last active admin")
         db.audit(
             ts,
             "identity.revoke",

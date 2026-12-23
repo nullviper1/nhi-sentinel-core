@@ -168,8 +168,8 @@ c.get("/v1/whoami", headers={"Authorization": f"Bearer {token}"})
   mean moving to Postgres and using `UPDATE ... RETURNING` for the same compare-and-set.
 - **No TLS in-process.** Run it behind a TLS-terminating proxy. Bearer tokens must never cross plaintext.
 - **Clock.** Expiry uses server time only. Clients never supply timestamps.
-- **Out of scope for v0.1:** key rotation for registered NHIs, mTLS / SPIFFE federation, rate limiting on
-  `/v1/auth/*`, and live connectors to cloud IAM for inventory collection.
+- **Out of scope for v0.1:** key rotation for registered NHIs, mTLS / SPIFFE federation, shared (multi-process) rate
+  limiting, and live connectors to cloud IAM for inventory collection.
 
 ## Reference
 

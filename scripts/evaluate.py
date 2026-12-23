@@ -107,7 +107,10 @@ def evaluate_latency(iterations: int, data: dict[str, Any]) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as tmp:
         key, pub = generate_keypair()
         settings = Settings(
-            db_path=str(Path(tmp) / "bench.db"), bootstrap_admin_name="bench-admin", bootstrap_admin_public_key=pub
+            auth_rate_limit_per_minute=1_000_000,
+            db_path=str(Path(tmp) / "bench.db"),
+            bootstrap_admin_name="bench-admin",
+            bootstrap_admin_public_key=pub,
         )
         app = create_app(settings)
         admin = app.state.db.get_identity_by_name("bench-admin")

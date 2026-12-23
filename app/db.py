@@ -78,6 +78,10 @@ CREATE INDEX IF NOT EXISTS idx_reviews_status ON reviews(status);
 """
 
 
+# Outstanding challenges kept per identity; the oldest are dropped first.
+MAX_CHALLENGES_PER_IDENTITY = 100
+
+
 @dataclass(frozen=True)
 class Identity:
     id: str
@@ -161,14 +165,25 @@ class Database:
             rows = self._conn.execute("SELECT * FROM identities ORDER BY created_at").fetchall()
         return [_identity(r) for r in rows]
 
-    def revoke_identity(self, identity_id: str, now: float) -> int:
+    def revoke_identity(self, identity_id: str, now: float) -> int | None:
         """Revoke the identity and every token it holds, in one transaction.
 
-        Returns the number of live tokens that were revoked.
+        Returns the number of live tokens that were revoked, or None if the
+        identity is the only active admin and must not be revoked.
         """
         with self._lock:
             self._conn.execute("BEGIN IMMEDIATE")
             try:
+                others = self._conn.execute(
+                    "SELECT COUNT(*) FROM identities WHERE role = 'admin' AND revoked = 0 AND id != ?",
+                    (identity_id,),
+                ).fetchone()[0]
+                target = self._conn.execute(
+                    "SELECT role, revoked FROM identities WHERE id = ?", (identity_id,)
+                ).fetchone()
+                if target and target["role"] == "admin" and not target["revoked"] and not others:
+                    self._conn.execute("ROLLBACK")
+                    return None
                 self._conn.execute(
                     "UPDATE identities SET revoked = 1, revoked_at = ? WHERE id = ? AND revoked = 0",
                     (now, identity_id),
@@ -193,6 +208,11 @@ class Database:
             self._conn.execute(
                 "INSERT INTO challenges (nonce, identity_id, expires_at) VALUES (?, ?, ?)",
                 (nonce, identity_id, expires_at),
+            )
+            self._conn.execute(
+                "DELETE FROM challenges WHERE identity_id = ? AND nonce NOT IN "
+                "(SELECT nonce FROM challenges WHERE identity_id = ? ORDER BY rowid DESC LIMIT ?)",
+                (identity_id, identity_id, MAX_CHALLENGES_PER_IDENTITY),
             )
 
     def consume_challenge(self, nonce: str, identity_id: str, now: float) -> str:
@@ -311,6 +331,16 @@ class Database:
                     ),
                 )
                 for nhi_id, score, record_json, assessment_json, review_reason in assessments:
+                    previous = self._conn.execute(
+                        "SELECT score, record_json FROM nhi_assessments WHERE nhi_id = ?", (nhi_id,)
+                    ).fetchone()
+                    # A pending review only stands while the evidence behind it is unchanged.
+                    if previous and (previous["score"], previous["record_json"]) != (score, record_json):
+                        self._conn.execute(
+                            "UPDATE reviews SET status = 'superseded', note = ?, decided_at = ? "
+                            "WHERE nhi_id = ? AND status = 'pending'",
+                            (f"superseded by {batch_id}", ingested_at, nhi_id),
+                        )
                     self._conn.execute(
                         "INSERT INTO nhi_assessments (nhi_id, batch_id, score, record_json, assessment_json) "
                         "VALUES (?, ?, ?, ?, ?) ON CONFLICT(nhi_id) DO UPDATE SET batch_id = excluded.batch_id, "

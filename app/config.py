@@ -21,6 +21,7 @@ class Settings:
     db_path: str = "nhi_sentinel.db"
     token_ttl_seconds: int = 300
     challenge_ttl_seconds: int = 60
+    auth_rate_limit_per_minute: int = 120
     bootstrap_admin_name: str | None = None
     bootstrap_admin_public_key: str | None = None
 
@@ -30,6 +31,7 @@ class Settings:
             db_path=os.environ.get("NHI_DB_PATH", "nhi_sentinel.db"),
             token_ttl_seconds=_int_env("NHI_TOKEN_TTL_SECONDS", 300),
             challenge_ttl_seconds=_int_env("NHI_CHALLENGE_TTL_SECONDS", 60),
+            auth_rate_limit_per_minute=_int_env("NHI_AUTH_RATE_LIMIT_PER_MINUTE", 120),
             bootstrap_admin_name=os.environ.get("NHI_BOOTSTRAP_ADMIN_NAME"),
             bootstrap_admin_public_key=os.environ.get("NHI_BOOTSTRAP_ADMIN_PUBKEY"),
         )

@@ -25,6 +25,20 @@ UNAUTHORIZED = HTTPException(
 )
 
 
+def throttle(request: Request, bucket: str) -> None:
+    """Reject a client that sends too many unauthenticated requests.
+
+    Runs before any database write, so a throttled request adds no rows.
+    """
+    host = request.client.host if request.client else "unknown"
+    if not request.app.state.limiter.allow(f"{bucket}:{host}", now(request)):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="too many requests",
+            headers={"Retry-After": "60"},
+        )
+
+
 @dataclass(frozen=True)
 class Principal:
     identity: Identity
@@ -49,6 +63,7 @@ def current_principal(
     db = get_db(request)
     ts = now(request)
     if credentials is None or credentials.scheme.lower() != "bearer":
+        throttle(request, "denied")
         db.audit(ts, "access", "denied", detail={"reason": "missing_token", "path": request.url.path})
         raise UNAUTHORIZED
     token_hash = hash_token(credentials.credentials)
@@ -63,6 +78,7 @@ def current_principal(
     elif ts >= record.expires_at:
         reason = "token_expired"
     if reason is not None or record is None:
+        throttle(request, "denied")
         db.audit(
             ts,
             "access",

@@ -46,7 +46,11 @@ are deterministic and reproducible.
 
 **Reviewer workflow.** An NHI with a high/critical score, an R1-R3 hit, or R5 gets a `pending` review. Admins close
 it as `approved`, `remediation_required` or `risk_accepted`, with a note. Every decision is audited, and a closed
-review can't be re-decided.
+review can't be re-decided. If the evidence changes while a review is pending, that review is marked `superseded`.
+
+**Limits.** Unauthenticated requests are limited per client address (`NHI_AUTH_RATE_LIMIT_PER_MINUTE`, default 120, in
+memory, per process), each identity keeps at most 100 outstanding challenges, and the last active admin cannot be
+revoked.
 
 ## API
 
